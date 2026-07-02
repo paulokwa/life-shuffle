@@ -3331,40 +3331,61 @@ class _SettingsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final row = Row(
-      children: [
-        Icon(icon, size: 18, color: color ?? textMuted),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            label,
-            style: GoogleFonts.dmSans(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              color: color ?? textPrimary,
-            ),
-          ),
-        ),
-        if (value.isNotEmpty)
-          Flexible(
-            child: Text(
-              value,
-              overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.dmSans(
-                fontSize: 13,
-                color: textMuted,
+    final row = LayoutBuilder(
+      builder: (context, constraints) {
+        final labelWidth = constraints.maxWidth >= 600 ? 190.0 : 112.0;
+        return Row(
+          children: [
+            SizedBox(
+              width: 28,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Icon(icon, size: 18, color: color ?? textMuted),
               ),
             ),
-          ),
-        if (hasChevron) ...[
-          const SizedBox(width: 6),
-          const Icon(
-            Icons.arrow_forward_ios_rounded,
-            size: 12,
-            color: textMuted,
-          ),
-        ],
-      ],
+            SizedBox(
+              width: labelWidth,
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.dmSans(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: color ?? textPrimary,
+                ),
+              ),
+            ),
+            Expanded(
+              child: value.isEmpty
+                  ? const SizedBox.shrink()
+                  : Text(
+                      value,
+                      maxLines: 1,
+                      textAlign: TextAlign.right,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.dmSans(
+                        fontSize: 13,
+                        color: textMuted,
+                      ),
+                    ),
+            ),
+            SizedBox(
+              width: 18,
+              child: hasChevron
+                  ? const Align(
+                      alignment: Alignment.centerRight,
+                      child: Icon(
+                        Icons.arrow_forward_ios_rounded,
+                        size: 12,
+                        color: textMuted,
+                      ),
+                    )
+                  : null,
+            ),
+          ],
+        );
+      },
     );
     if (onTap == null) return row;
 

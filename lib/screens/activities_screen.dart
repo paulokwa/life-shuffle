@@ -723,6 +723,7 @@ class _ActivityCard extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         child: LsCard(
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(
                 child: Column(
@@ -742,27 +743,15 @@ class _ActivityCard extends StatelessWidget {
                       runSpacing: 6,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        CategoryChip(category: activity.category),
-                        Text(
-                          activity.duration,
-                          style: GoogleFonts.dmSans(
-                            fontSize: 12,
-                            color: textMuted,
-                          ),
+                        _ActivityMetaChip(
+                          child: CategoryChip(category: activity.category),
                         ),
-                        Text(
-                          _preferredTimeLabel(activity.preferredTime),
-                          style: GoogleFonts.dmSans(
-                            fontSize: 12,
-                            color: textMuted,
-                          ),
+                        _ActivityMetaText(label: activity.duration),
+                        _ActivityMetaText(
+                          label: _preferredTimeLabel(activity.preferredTime),
                         ),
-                        Text(
-                          _ruleSummary(activity),
-                          style: GoogleFonts.dmSans(
-                            fontSize: 12,
-                            color: textMuted,
-                          ),
+                        _ActivityMetaText(
+                          label: _ruleSummary(activity),
                         ),
                         if (state.difficultyEnabled)
                           _DimensionChip(
@@ -782,28 +771,12 @@ class _ActivityCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              GestureDetector(
-                onTap: () => state.setActivityEnabled(
+              _ActivityCardActions(
+                enabled: activity.enabled,
+                onToggle: () => state.setActivityEnabled(
                   activity.id,
                   enabled: !activity.enabled,
                 ),
-                behavior: HitTestBehavior.opaque,
-                child: Padding(
-                  padding: const EdgeInsets.all(2),
-                  child: Icon(
-                    activity.enabled
-                        ? Icons.toggle_on_rounded
-                        : Icons.toggle_off_rounded,
-                    size: 34,
-                    color: activity.enabled ? accentSage : textMuted,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 4),
-              const Icon(
-                Icons.edit_rounded,
-                size: 16,
-                color: textMuted,
               ),
             ],
           ),
@@ -830,6 +803,74 @@ class _ActivityCard extends StatelessWidget {
   }
 }
 
+class _ActivityMetaText extends StatelessWidget {
+  const _ActivityMetaText({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 24),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Text(
+          label,
+          style: GoogleFonts.dmSans(fontSize: 12, color: textMuted),
+        ),
+      ),
+    );
+  }
+}
+
+class _ActivityMetaChip extends StatelessWidget {
+  const _ActivityMetaChip({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 24),
+      child: Align(alignment: Alignment.centerLeft, child: child),
+    );
+  }
+}
+
+class _ActivityCardActions extends StatelessWidget {
+  const _ActivityCardActions({
+    required this.enabled,
+    required this.onToggle,
+  });
+
+  final bool enabled;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        GestureDetector(
+          onTap: onToggle,
+          behavior: HitTestBehavior.opaque,
+          child: Padding(
+            padding: const EdgeInsets.all(2),
+            child: Icon(
+              enabled ? Icons.toggle_on_rounded : Icons.toggle_off_rounded,
+              size: 34,
+              color: enabled ? accentSage : textMuted,
+            ),
+          ),
+        ),
+        const SizedBox(width: 4),
+        const Icon(Icons.edit_rounded, size: 16, color: textMuted),
+      ],
+    );
+  }
+}
+
 class _DimensionChip extends StatelessWidget {
   const _DimensionChip({required this.label});
 
@@ -838,7 +879,8 @@ class _DimensionChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      constraints: const BoxConstraints(minHeight: 24),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       decoration: BoxDecoration(
         color: warmBeige,
         borderRadius: BorderRadius.circular(100),
@@ -846,8 +888,8 @@ class _DimensionChip extends StatelessWidget {
       child: Text(
         label,
         style: GoogleFonts.dmSans(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
           color: textMuted,
         ),
       ),
