@@ -7227,6 +7227,66 @@ void main() {
     expect(find.text('Clear check-in'), findsOneWidget);
   });
 
+  testWidgets('Plan eligible day card shows partial check-in progress',
+      (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await PersistenceService.init();
+    final appState = AppState(activities: PlannerService.defaultActivities);
+    final day = _todayWithActivities(appState);
+    final first = day.activities.first;
+    first.status = CheckStatus.done;
+    day.activities.addAll([
+      PlannedActivity(
+        activity: first.activity,
+        timeSlot: first.timeSlot,
+      ),
+      PlannedActivity(
+        activity: first.activity,
+        timeSlot: first.timeSlot,
+        status: CheckStatus.skipped,
+      ),
+    ]);
+
+    await _pumpPlanScreen(tester, appState);
+    await tester.ensureVisible(
+      find.byKey(ValueKey('plan-day-card-${_dateKey(day.date)}')),
+    );
+
+    final cardFinder =
+        find.byKey(ValueKey('plan-day-card-${_dateKey(day.date)}'));
+    expect(
+      find.descendant(of: cardFinder, matching: find.text('Check in 2/3')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Plan eligible day card shows Checked in when all have status',
+      (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await PersistenceService.init();
+    final appState = AppState(activities: PlannerService.defaultActivities);
+    final day = _todayWithActivities(appState);
+    for (final activity in day.activities) {
+      activity.status = CheckStatus.partly;
+    }
+
+    await _pumpPlanScreen(tester, appState);
+    await tester.ensureVisible(
+      find.byKey(ValueKey('plan-day-card-${_dateKey(day.date)}')),
+    );
+
+    final cardFinder =
+        find.byKey(ValueKey('plan-day-card-${_dateKey(day.date)}'));
+    expect(
+      find.descendant(of: cardFinder, matching: find.text('Checked in')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: cardFinder, matching: find.text('Check in')),
+      findsNothing,
+    );
+  });
+
   testWidgets(
       'Plan day sheet shows Edit this plan item, Remove from this plan, '
       'and Edit activity template actions', (WidgetTester tester) async {

@@ -1144,6 +1144,18 @@ class _DayBlock extends StatelessWidget {
   final DayPlan plan;
   final VoidCallback onTap;
 
+  int get checkedInCount => plan.activities
+      .where((activity) => activity.status != CheckStatus.none)
+      .length;
+
+  int get totalCheckInCount => plan.activities.length;
+
+  bool get allCheckedIn =>
+      totalCheckInCount > 0 && checkedInCount == totalCheckInCount;
+
+  bool get hasPartialCheckIn =>
+      checkedInCount > 0 && checkedInCount < totalCheckInCount;
+
   @override
   Widget build(BuildContext context) {
     final hasActivities = plan.activities.isNotEmpty;
@@ -1170,19 +1182,41 @@ class _DayBlock extends StatelessWidget {
                     ),
                   ),
                 ),
-                // Rest/empty days show no action at all (nothing to check
-                // into), and future days show a non-action "Upcoming" label
-                // rather than an active-looking "Check in" - only today/past
-                // days with planned activities actually invite check-in.
+                // Rest/empty days show no action at all. Future days remain
+                // upcoming, while eligible days summarize their current
+                // check-in progress without changing their tap behavior.
                 if (canCheckIn)
-                  Text(
-                    'Check in',
-                    style: GoogleFonts.dmSans(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: primaryTerracotta,
-                    ),
-                  )
+                  if (allCheckedIn)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.check_rounded,
+                          size: 14,
+                          color: accentSage,
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          'Checked in',
+                          style: GoogleFonts.dmSans(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: accentSage,
+                          ),
+                        ),
+                      ],
+                    )
+                  else
+                    Text(
+                      hasPartialCheckIn
+                          ? 'Check in $checkedInCount/$totalCheckInCount'
+                          : 'Check in',
+                      style: GoogleFonts.dmSans(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: primaryTerracotta,
+                      ),
+                    )
                 else if (hasActivities)
                   Text(
                     'Upcoming',
