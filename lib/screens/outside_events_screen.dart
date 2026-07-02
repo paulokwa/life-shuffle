@@ -25,9 +25,12 @@ class _OutsideEventsScreenState extends State<OutsideEventsScreen> {
   final Set<String> _selectedSources = {};
   final Set<String> _selectedTags = {};
   final ScrollController _scrollController = ScrollController();
+  final GlobalKey _firstTodayEventKey = GlobalKey();
   bool _sourcesExpanded = false;
   bool _tagsExpanded = false;
   bool _showScrollToTop = false;
+  String? _firstTodayEventId;
+  bool _hasScheduledInitialTodayScroll = false;
 
   @override
   void initState() {
@@ -92,6 +95,7 @@ class _OutsideEventsScreenState extends State<OutsideEventsScreen> {
     final hasEverFetched = state.cachedOutsideEventsFetchedAtMillis != null;
     final result = state.cachedOutsideEventDiscoveryResult();
     final events = _filteredEvents(result.events);
+    _scheduleInitialTodayScroll(events);
     final allTags = _allTags(result.events);
     return Scaffold(
       backgroundColor: backgroundCream,
@@ -211,6 +215,9 @@ class _OutsideEventsScreenState extends State<OutsideEventsScreen> {
                                 else
                                   ...events.map(
                                     (event) => Padding(
+                                      key: event.id == _firstTodayEventId
+                                          ? _firstTodayEventKey
+                                          : null,
                                       padding:
                                           const EdgeInsets.only(bottom: 12),
                                       child: _EventSuggestionCard(
@@ -243,6 +250,31 @@ class _OutsideEventsScreenState extends State<OutsideEventsScreen> {
           _selectedTags.isEmpty || event.tags.any(_selectedTags.contains);
       return sourceMatch && tagMatch;
     }).toList();
+  }
+
+  void _scheduleInitialTodayScroll(List<EventSuggestion> events) {
+    if (_hasScheduledInitialTodayScroll || events.isEmpty) return;
+
+    final now = DateTime.now();
+    EventSuggestion? todayEvent;
+    for (final event in events) {
+      final start = event.startDateTime;
+      if (start.year == now.year &&
+          start.month == now.month &&
+          start.day == now.day) {
+        todayEvent = event;
+        break;
+      }
+    }
+    if (todayEvent == null) return;
+
+    _firstTodayEventId = todayEvent.id;
+    _hasScheduledInitialTodayScroll = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final targetContext = _firstTodayEventKey.currentContext;
+      if (!mounted || targetContext == null) return;
+      Scrollable.ensureVisible(targetContext, alignment: 0);
+    });
   }
 
   List<String> _allTags(List<EventSuggestion> events) {

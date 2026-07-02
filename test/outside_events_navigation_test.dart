@@ -8,7 +8,10 @@ import 'package:life_shuffle/state/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  Future<AppState> buildStateWithEvents({int count = 18}) async {
+  Future<AppState> buildStateWithEvents({
+    int count = 18,
+    DateTime? startDateTime,
+  }) async {
     SharedPreferences.setMockInitialValues({});
     await PersistenceService.init();
     PersistenceService.saveCachedOutsideEvents(
@@ -19,7 +22,9 @@ void main() {
           id: 'event-$index',
           title: 'Outside event $index',
           summary: 'A sourced event for testing long-list navigation.',
-          startDateTime: DateTime(2026, 7, 1, 18).add(
+          startDateTime:
+              (startDateTime ?? DateTime.now().add(const Duration(days: 1)))
+                  .add(
             Duration(hours: index),
           ),
           sourceName: 'Ticketmaster',
@@ -117,5 +122,38 @@ void main() {
     final controller =
         tester.widget<SingleChildScrollView>(scrollView).controller!;
     expect(controller.offset, 0);
+  });
+
+  testWidgets('opens with the first event today at the top of the viewport',
+      (tester) async {
+    final now = DateTime.now();
+    final state = await buildStateWithEvents(
+      count: 12,
+      startDateTime: DateTime(now.year, now.month, now.day - 1, 18),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AppStateScope(
+          state: state,
+          child: const OutsideEventsScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final controller = tester
+        .widget<SingleChildScrollView>(find.byType(SingleChildScrollView))
+        .controller!;
+    final firstTodayCard =
+        find.byKey(const ValueKey('outside-event-card-event-6'));
+
+    expect(controller.offset, greaterThan(0));
+    expect(firstTodayCard, findsOneWidget);
+    expect(find.byKey(const ValueKey('outside-event-card-event-0')),
+        findsOneWidget);
+    expect(
+      tester.getTopLeft(firstTodayCard).dy,
+      closeTo(tester.getTopLeft(find.byType(SingleChildScrollView)).dy, 1),
+    );
   });
 }
