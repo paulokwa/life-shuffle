@@ -4337,6 +4337,49 @@ void main() {
     expect(saved.cachedIcsUpdatedAtMillis, appState.cachedIcsUpdatedAtMillis);
   });
 
+  test('Cached ICS publishes all 7 days in a generated week', () async {
+    SharedPreferences.setMockInitialValues({});
+    await PersistenceService.init();
+    final appState = AppState(activities: [_dailyIcsActivity()]);
+
+    appState.setFeedEnabled(true);
+
+    expect(appState.generatedRange.days.length, 7);
+    expect(_icsEventCount(appState.cachedIcsText!), 7);
+  });
+
+  test('Cached ICS publishes all 14 days in a generated two-week range',
+      () async {
+    SharedPreferences.setMockInitialValues({});
+    await PersistenceService.init();
+    final appState = AppState(activities: [_dailyIcsActivity()]);
+    appState.setFeedEnabled(true);
+
+    appState.generateRange(RangeType.twoWeek);
+
+    expect(appState.generatedRange.days.length, 14);
+    expect(_icsEventCount(appState.cachedIcsText!), 14);
+  });
+
+  test('Cached ICS keeps the full generated month when visual view tabs change',
+      () async {
+    SharedPreferences.setMockInitialValues({});
+    await PersistenceService.init();
+    final appState = AppState(activities: [_dailyIcsActivity()]);
+    appState.setFeedEnabled(true);
+    appState.generateRange(RangeType.month);
+    final generatedDayCount = appState.generatedRange.days.length;
+
+    expect(generatedDayCount, greaterThan(14));
+    expect(_icsEventCount(appState.cachedIcsText!), generatedDayCount);
+
+    appState.setViewMode(RangeType.week);
+
+    expect(appState.rangeType, RangeType.month);
+    expect(appState.weekPlan.length, 7);
+    expect(_icsEventCount(appState.cachedIcsText!), generatedDayCount);
+  });
+
   test(
       'Cached ICS text updates when calendar title, plan, and feed token change',
       () async {
@@ -12283,6 +12326,19 @@ List<String> _dayPlanSignature(List<DayPlan> plan) {
   }
   return result;
 }
+
+Activity _dailyIcsActivity() => Activity(
+      id: 'daily-ics-activity',
+      title: 'Daily ICS activity',
+      category: 'Outside',
+      durationMinutes: 30,
+      maxPerWeek: 7,
+      allowedWeekdays: Activity.allWeekdays,
+      mustIncludeInPlans: true,
+    );
+
+int _icsEventCount(String ics) =>
+    RegExp(r'^BEGIN:VEVENT$', multiLine: true).allMatches(ics).length;
 
 List<int> _hardDayIndexes(List<DayPlan> plan) {
   final result = <int>[];
