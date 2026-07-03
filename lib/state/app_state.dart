@@ -2776,12 +2776,13 @@ class AppState extends ChangeNotifier {
       _cachedIcsUpdatedAtMillis = null;
       return;
     }
-    // Publishes the visible week slice only for now; the feed does not yet
-    // publish a full twoWeek range.
+    // Publish what was generated, independently of the Plan screen's current
+    // visual view. Switching a month range to Week view must not shrink the
+    // public feed back to the visible seven-day slice.
     _cachedIcsText = IcsCalendarService.generate(
       calendarId: _calendarId ?? _feedToken ?? 'local-calendar',
       calendarTitle: _calendarTitle,
-      plan: weekPlan,
+      plan: generatedRange.days,
       manualPlanItemsById: _manualPlanItems,
     );
     _cachedIcsUpdatedAtMillis = DateTime.now().millisecondsSinceEpoch;
