@@ -910,6 +910,16 @@ class AppState extends ChangeNotifier {
     );
   }
 
+  bool hasStarterActivity(Activity starter) {
+    final normalizedTitle = _normalizeActivityTitle(starter.title);
+    final starterIdPrefix = '${starter.id}_';
+    return activities.any(
+      (activity) =>
+          activity.id.startsWith(starterIdPrefix) &&
+          _normalizeActivityTitle(activity.title) == normalizedTitle,
+    );
+  }
+
   bool addStarterActivity(Activity starter) {
     if (hasActivityTitle(starter.title)) return false;
     activities.add(
@@ -929,6 +939,21 @@ class AppState extends ChangeNotifier {
         mustIncludeInPlans: starter.mustIncludeInPlans,
       ),
     );
+    _persist();
+    notifyListeners();
+    return true;
+  }
+
+  bool removeStarterActivity(Activity starter) {
+    final normalizedTitle = _normalizeActivityTitle(starter.title);
+    final starterIdPrefix = '${starter.id}_';
+    final idx = activities.indexWhere(
+      (activity) =>
+          activity.id.startsWith(starterIdPrefix) &&
+          _normalizeActivityTitle(activity.title) == normalizedTitle,
+    );
+    if (idx < 0) return false;
+    activities.removeAt(idx);
     _persist();
     notifyListeners();
     return true;

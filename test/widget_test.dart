@@ -6515,6 +6515,7 @@ void main() {
 
     expect(appState.addStarterActivity(starter), isTrue);
     expect(appState.addStarterActivity(starter), isFalse);
+    expect(appState.hasStarterActivity(starter), isTrue);
     expect(appState.activities, hasLength(1));
     expect(appState.activities.single.title, starter.title);
     expect(appState.activities.single.category, starter.category);
@@ -6537,6 +6538,63 @@ void main() {
     expect(saved.activities, hasLength(1));
     expect(saved.activities.single.title, starter.title);
     expect(saved.activities.single.maxPerWeek, starter.maxPerWeek);
+  });
+
+  test('AppState can undo an added starter and add it again', () async {
+    SharedPreferences.setMockInitialValues({});
+    await PersistenceService.init();
+    final appState = AppState(activities: const []);
+    final starter = StarterActivityLibrary.groups
+        .firstWhere((group) => group.category == 'At home')
+        .activities
+        .firstWhere(
+            (activity) => activity.title == 'Read on the couch together');
+
+    expect(appState.addStarterActivity(starter), isTrue);
+    expect(appState.hasStarterActivity(starter), isTrue);
+
+    expect(appState.removeStarterActivity(starter), isTrue);
+    expect(appState.hasStarterActivity(starter), isFalse);
+    expect(appState.hasActivityTitle(starter.title), isFalse);
+    expect(appState.activities, isEmpty);
+
+    var saved = PersistenceService.load(const []);
+    expect(saved.activities, isEmpty);
+
+    expect(appState.addStarterActivity(starter), isTrue);
+    expect(appState.hasStarterActivity(starter), isTrue);
+
+    saved = PersistenceService.load(const []);
+    expect(saved.activities.single.title, starter.title);
+  });
+
+  test('Starter undo does not remove a custom activity with the same title',
+      () async {
+    SharedPreferences.setMockInitialValues({});
+    await PersistenceService.init();
+    final appState = AppState(activities: const []);
+    final starter = StarterActivityLibrary.groups
+        .firstWhere((group) => group.category == 'Outside')
+        .activities
+        .firstWhere((activity) => activity.title == 'Walk waterfront');
+
+    final customId = appState.addActivity(
+      title: starter.title,
+      category: starter.category,
+      durationMinutes: starter.durationMinutes,
+      preferredTime: starter.preferredTime,
+      maxPerWeek: starter.maxPerWeek,
+      allowedWeekdays: starter.allowedWeekdays,
+      noConsecutiveDays: starter.noConsecutiveDays,
+      enabled: true,
+    );
+
+    expect(appState.hasActivityTitle(starter.title), isTrue);
+    expect(appState.hasStarterActivity(starter), isFalse);
+    expect(appState.addStarterActivity(starter), isFalse);
+    expect(appState.removeStarterActivity(starter), isFalse);
+    expect(appState.activities.single.id, customId);
+    expect(appState.activities.single.title, starter.title);
   });
 
   test('Regenerate stores previous plan and undo restores it', () async {

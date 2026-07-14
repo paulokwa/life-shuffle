@@ -596,14 +596,23 @@ class _StarterCategorySection extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           ...visibleActivities.map(
-            (activity) => _StarterActivityRow(
-              activity: activity,
-              isAdded: appState.hasActivityTitle(activity.title),
-              onAdd: () {
-                appState.addStarterActivity(activity);
-                onChanged();
-              },
-            ),
+            (activity) {
+              final isAdded = appState.hasStarterActivity(activity);
+              return _StarterActivityRow(
+                activity: activity,
+                isAdded: isAdded,
+                isUnavailable:
+                    !isAdded && appState.hasActivityTitle(activity.title),
+                onAdd: () {
+                  appState.addStarterActivity(activity);
+                  onChanged();
+                },
+                onRemove: () {
+                  appState.removeStarterActivity(activity);
+                  onChanged();
+                },
+              );
+            },
           ),
           if (!expanded && hiddenCount > 0) ...[
             const SizedBox(height: 4),
@@ -625,15 +634,26 @@ class _StarterActivityRow extends StatelessWidget {
   const _StarterActivityRow({
     required this.activity,
     required this.isAdded,
+    required this.isUnavailable,
     required this.onAdd,
+    required this.onRemove,
   });
 
   final Activity activity;
   final bool isAdded;
+  final bool isUnavailable;
   final VoidCallback onAdd;
+  final VoidCallback onRemove;
 
   @override
   Widget build(BuildContext context) {
+    final label = isAdded
+        ? 'Undo'
+        : isUnavailable
+            ? 'In list'
+            : 'Add';
+    final canTap = isAdded || !isUnavailable;
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(
@@ -663,26 +683,60 @@ class _StarterActivityRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          GestureDetector(
-            onTap: isAdded ? null : onAdd,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
-              height: 34,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                color: isAdded ? warmBeige : primaryTerracotta,
-                borderRadius: BorderRadius.circular(100),
-                border: Border.all(
-                  color: isAdded ? borderWarmStrong : primaryTerracotta,
+          Semantics(
+            button: true,
+            enabled: canTap,
+            label: isAdded
+                ? 'Undo adding ${activity.title}'
+                : isUnavailable
+                    ? '${activity.title} is already in your activities'
+                    : 'Add ${activity.title}',
+            child: GestureDetector(
+              onTap: canTap ? (isAdded ? onRemove : onAdd) : null,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                height: 34,
+                padding: EdgeInsets.only(
+                  left: isAdded ? 10 : 12,
+                  right: 12,
                 ),
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                isAdded ? 'Added' : 'Add',
-                style: GoogleFonts.dmSans(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: isAdded ? textMuted : Colors.white,
+                decoration: BoxDecoration(
+                  color:
+                      isAdded || isUnavailable ? warmBeige : primaryTerracotta,
+                  borderRadius: BorderRadius.circular(100),
+                  border: Border.all(
+                    color: isAdded
+                        ? primaryTerracotta
+                        : isUnavailable
+                            ? borderWarmStrong
+                            : primaryTerracotta,
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (isAdded) ...[
+                      const Icon(
+                        Icons.undo_rounded,
+                        size: 14,
+                        color: primaryTerracotta,
+                      ),
+                      const SizedBox(width: 4),
+                    ],
+                    Text(
+                      label,
+                      style: GoogleFonts.dmSans(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: isAdded
+                            ? primaryTerracotta
+                            : isUnavailable
+                                ? textMuted
+                                : Colors.white,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
