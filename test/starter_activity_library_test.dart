@@ -13,7 +13,7 @@ void main() {
       final activities = StarterActivityLibrary.groups
           .expand((group) => group.activities)
           .toList();
-      expect(activities.length, inInclusiveRange(55, 70));
+      expect(activities.length, greaterThanOrEqualTo(79));
     });
 
     test('contains only valid, deduplicated starter activity data', () {
