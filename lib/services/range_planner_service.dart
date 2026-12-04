@@ -117,11 +117,20 @@ class RangePlannerService {
       previousChunkLastDay = chunk.plan.last.activities;
 
       generatedCount += _daysPerWeek;
-      chunkStart = chunkStart.add(const Duration(days: _daysPerWeek));
+      // Keep chunk boundaries on calendar dates across DST changes.
+      chunkStart = DateTime(
+        chunkStart.year,
+        chunkStart.month,
+        chunkStart.day + _daysPerWeek,
+      );
       chunkIndex++;
     }
 
-    final horizonEnd = start.add(Duration(days: dayCount - 1));
+    final horizonEnd = DateTime(
+      start.year,
+      start.month,
+      start.day + dayCount - 1,
+    );
     final clippedDays = allDays
         .where(
           (day) => !day.date.isBefore(start) && !day.date.isAfter(horizonEnd),

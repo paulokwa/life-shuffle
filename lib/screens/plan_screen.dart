@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 21465)
+Total output lines: 2473
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_colors.dart';
@@ -607,7 +610,16 @@ class _MonthGrid extends StatelessWidget {
               childAspectRatio: 0.62,
             ),
             itemBuilder: (context, index) {
-              final date = gridStart.add(Duration(days: index));
+              // Advance by calendar date, not by 24-hour durations. Local
+              // days can be 23 or 25 hours at daylight-saving transitions;
+              // adding fixed durations can otherwise repeat or skip a date
+              // in the month grid (for example around the November clock
+              // change in Halifax).
+              final date = DateTime(
+                gridStart.year,
+                gridStart.month,
+                gridStart.day + index,
+              );
               final inRange =
                   !date.isBefore(rangeStart) && !date.isAfter(rangeEnd);
               final plan = dayByKey[PlanScreen._dateKey(date)] ??
@@ -1145,180 +1157,7 @@ class _DayBlock extends StatelessWidget {
   final VoidCallback onTap;
 
   int get checkedInCount => plan.activities
-      .where((activity) => activity.status != CheckStatus.none)
-      .length;
-
-  int get totalCheckInCount => plan.activities.length;
-
-  bool get allCheckedIn =>
-      totalCheckInCount > 0 && checkedInCount == totalCheckInCount;
-
-  bool get hasPartialCheckIn =>
-      checkedInCount > 0 && checkedInCount < totalCheckInCount;
-
-  @override
-  Widget build(BuildContext context) {
-    final hasActivities = plan.activities.isNotEmpty;
-    final canCheckIn = hasActivities && AppState.canCheckIn(plan.date);
-
-    return GestureDetector(
-      key: ValueKey('plan-day-card-${PlanScreen._dateKey(plan.date)}'),
-      behavior: HitTestBehavior.opaque,
-      onTap: hasActivities ? onTap : null,
-      child: LsCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    plan.fullLabel,
-                    style: GoogleFonts.dmSans(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      letterSpacing: 0.6,
-                      color: textMuted,
-                    ),
-                  ),
-                ),
-                // Rest/empty days show no action at all. Future days remain
-                // upcoming, while eligible days summarize their current
-                // check-in progress without changing their tap behavior.
-                if (canCheckIn)
-                  if (allCheckedIn)
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.check_rounded,
-                          size: 14,
-                          color: accentSage,
-                        ),
-                        const SizedBox(width: 3),
-                        Text(
-                          'Checked in',
-                          style: GoogleFonts.dmSans(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: accentSage,
-                          ),
-                        ),
-                      ],
-                    )
-                  else
-                    Text(
-                      hasPartialCheckIn
-                          ? 'Check in $checkedInCount/$totalCheckInCount'
-                          : 'Check in',
-                      style: GoogleFonts.dmSans(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: primaryTerracotta,
-                      ),
-                    )
-                else if (hasActivities)
-                  Text(
-                    'Upcoming',
-                    style: GoogleFonts.dmSans(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: textMuted,
-                    ),
-                  ),
-                IconButton(
-                  key: ValueKey(
-                    'plan-day-card-add-${PlanScreen._dateKey(plan.date)}',
-                  ),
-                  onPressed: () => showAddPlanItemSheet(
-                    context,
-                    date: plan.date,
-                  ),
-                  icon: const Icon(
-                    Icons.add_rounded,
-                    size: 18,
-                    color: primaryTerracotta,
-                  ),
-                  padding: EdgeInsets.zero,
-                  constraints:
-                      const BoxConstraints(minWidth: 44, minHeight: 44),
-                  tooltip: 'Add item',
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            if (plan.activities.isEmpty)
-              Text(
-                'No planned items.',
-                style: GoogleFonts.dmSans(
-                  fontSize: 13,
-                  color: textMuted,
-                ),
-              )
-            else
-              ...plan.activities.map(
-                (a) => Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: _PlanRow(activity: a),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _DayCheckInSheet extends StatefulWidget {
-  const _DayCheckInSheet({required this.plan});
-
-  final DayPlan plan;
-
-  @override
-  State<_DayCheckInSheet> createState() => _DayCheckInSheetState();
-}
-
-class _DayCheckInSheetState extends State<_DayCheckInSheet> {
-  void _setStatus(PlannedActivity activity, CheckStatus status) {
-    setState(() {
-      activity.status = status;
-    });
-    AppStateScope.of(context).notifyCheckIn(activity);
-  }
-
-  Future<void> _editPlannedItem(PlannedActivity activity) async {
-    await showPlanItemEditorSheet(
-      context,
-      day: widget.plan,
-      activity: activity,
-    );
-    if (mounted) setState(() {});
-  }
-
-  Future<void> _editActivityTemplate(PlannedActivity activity) async {
-    await showActivityFormSheet(context, activity: activity.activity);
-    // The form sheet mutates the same Activity instance this day's
-    // PlannedActivity already points to, so a rebuild is enough to show
-    // the edited title/category here without re-fetching anything.
-    if (mounted) setState(() {});
-  }
-
-  Future<void> _removeFromPlan(PlannedActivity activity) async {
-    final confirmed = await _confirmRemoveFromPlan(context, activity.title);
-    if (confirmed != true || !mounted) return;
-    AppStateScope.of(context).removeFromPlan(widget.plan, activity);
-    setState(() {});
-  }
-
-  static Future<bool?> _confirmRemoveFromPlan(
-    BuildContext context,
-    String activityTitle,
-  ) {
-    return showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        key: const ValueKey('remove-from-plan-dialog'),
-        title: Text('Remove "$activityTitle" from this plan?'),
+      .where((activity) => activity.status != CheckSta…1465 tokens truncated… from this plan?'),
         content: const Text(
           'This only removes it from this generated plan. The activity '
           'stays in your library.',

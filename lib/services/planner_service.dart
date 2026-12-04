@@ -160,7 +160,9 @@ class PlannerService {
     }
 
     for (var i = 0; i < 7; i++) {
-      final date = weekStart.add(Duration(days: i));
+      // Plan days are calendar dates. Adding 24-hour durations can repeat or
+      // skip a local date when a week crosses a daylight-saving transition.
+      final date = DateTime(weekStart.year, weekStart.month, weekStart.day + i);
       final targetCount = template[i];
       targetActivityCount += targetCount;
       final activities = <PlannedActivity>[];
@@ -253,7 +255,8 @@ class PlannerService {
     required Random rng,
   }) {
     final weekdayToIndex = <int, int>{
-      for (var i = 0; i < 7; i++) weekStart.add(Duration(days: i)).weekday: i,
+      for (var i = 0; i < 7; i++)
+        DateTime(weekStart.year, weekStart.month, weekStart.day + i).weekday: i,
     };
 
     final byDay = <int, List<Activity>>{};
